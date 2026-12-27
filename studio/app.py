@@ -101,12 +101,18 @@ def act(what):
     if what == "yt_connect":
         return jsonify(upload.connect_youtube())
     if what == "ig_auth":
-        upload.save_instagram_auth(d.get("user_id", ""), d.get("access_token", ""), d.get("public_base_url", ""))
+        upload.save_instagram_auth(d.get("user_id", ""), d.get("access_token", ""), d.get("public_base_url", ""), d.get("label", ""))
         return jsonify(ok=True)
     if what == "upload_yt":
-        return start(f"Upload YouTube: {d.get('dir')}", ["upload", d.get("dir", ""), "--to", "youtube", "--privacy", d.get("privacy", "private")])
+        a = ["upload", d.get("dir", ""), "--to", "youtube", "--privacy", d.get("privacy", "private")]
+        if d.get("account"):
+            a += ["--account", d["account"]]
+        return start(f"Upload YouTube: {d.get('dir')}", a)
     if what == "upload_ig":
-        return start(f"Upload Instagram: {d.get('dir')}", ["upload", d.get("dir", ""), "--to", "instagram"])
+        a = ["upload", d.get("dir", ""), "--to", "instagram"]
+        if d.get("account"):
+            a += ["--account", d["account"]]
+        return start(f"Upload Instagram: {d.get('dir')}", a)
     abort(404)
 
 

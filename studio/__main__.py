@@ -13,7 +13,7 @@ def main():
     a.add_argument("--footage", choices=["cc", "any"]); a.add_argument("--music"); a.add_argument("--vertical", action="store_true")
     a = sub.add_parser("stats", parents=[ai], help="track a posted video"); a.add_argument("url"); a.add_argument("--explain", action="store_true")
     a = sub.add_parser("scheduled"); a.add_argument("id")
-    a = sub.add_parser("upload"); a.add_argument("dir"); a.add_argument("--to", choices=["youtube", "instagram"], required=True); a.add_argument("--privacy", default="private")
+    a = sub.add_parser("upload"); a.add_argument("dir"); a.add_argument("--to", choices=["youtube", "instagram"], required=True); a.add_argument("--privacy", default="private"); a.add_argument("--account", default="")
     a = sub.add_parser("ui", help="open the local page"); a.add_argument("--no-browser", action="store_true")
     o = p.parse_args()
     if o.cmd == "learn":
@@ -36,7 +36,7 @@ def main():
         make(s.get("text", ""), s["style"], **{k: s.get(k) for k in ("model", "effort", "footage", "music", "vertical")})
     elif o.cmd == "upload":
         from . import upload
-        r = upload.upload_youtube(o.dir, o.privacy) if o.to == "youtube" else upload.upload_instagram(o.dir)
+        r = upload.upload_youtube(o.dir, o.privacy, o.account) if o.to == "youtube" else upload.upload_instagram(o.dir, o.account)
         print(json.dumps(r, indent=2))
     else:
         from .app import serve

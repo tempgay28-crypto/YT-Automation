@@ -4,17 +4,27 @@ from pathlib import Path
 from .core import DATA, OUT, StudioError, load, log, save
 
 YT_SECRETS = DATA / "youtube_client_secrets.json"
-YT_TOKEN = DATA / "youtube_token.json"
-IG_AUTH = DATA / "instagram_auth.json"
-YT_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+YT_ACCOUNTS = DATA / "youtube_accounts.json"
+IG_ACCOUNTS = DATA / "instagram_accounts.json"
+YT_SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.readonly",
+]
 
 
 def status():
-    ig = load(IG_AUTH, {}) or {}
+    yt = load(YT_ACCOUNTS, {}) or {}
+    ig = load(IG_ACCOUNTS, {}) or {}
     return {
-        "youtube": {"has_secrets": YT_SECRETS.exists(), "connected": YT_TOKEN.exists()},
-        "instagram": {"connected": bool(ig.get("user_id") and ig.get("access_token")),
-                      "user_id": ig.get("user_id", "")},
+        "youtube": {
+            "has_secrets": YT_SECRETS.exists(),
+            "connected": bool(yt),
+            "accounts": [{"id": k, "title": v.get("title", k)} for k, v in yt.items()],
+        },
+        "instagram": {
+            "connected": bool(ig),
+            "accounts": [{"id": k, "label": v.get("label") or k} for k, v in ig.items()],
+        },
     }
 
 
@@ -33,12 +43,20 @@ def connect_youtube():
         raise StudioError("Save youtube_client_secrets.json first")
     try:
         from google_auth_oauthlib.flow import InstalledAppFlow
+        from googleapiclient.discovery import build
     except ImportError:
         raise StudioError("Install google-api-python-client and google-auth-oauthlib first")
     flow = InstalledAppFlow.from_client_secrets_file(str(YT_SECRETS), YT_SCOPES)
-    creds = flow.run_local_server(port=0)
-    YT_TOKEN.write_text(creds.to_json(), encoding="utf-8")
-    return {"connected": True}
+    creds = flow.run_local_server(port=0, prompt="select_account consent")
+    yt = build("youtube", "v3", credentials=creds)
+    ch = yt.channels().list(part="snippet", mine=True).execute()
+    items = ch.get("items") or []
+    cid = items[0]["id"] if items else f"yt_{int(time.time())}"
+    title = items[0]["snippet"]["title"] if items else "YouTube Channel"
+    accounts = load(YT_ACCOUNTS, {}) or {}
+    accounts[cid] = {"title": title, "token": json.loads(creds.to_json())}
+    save(YT_ACCOUNTS, accounts)
+    return {"connected": True, "id": cid, "title": title}
 
 
 def _read_post(video_dir: Path):
@@ -52,13 +70,16 @@ def _read_post(video_dir: Path):
     return title, desc
 
 
-def upload_youtube(folder_name: str, privacy: str = "private"):
+def upload_youtube(folder_name: str, privacy: str = "private", account_id: str = ""):
     vdir = OUT / folder_name
     video = vdir / "video.mp4"
     if not video.is_file():
         raise StudioError(f"Video not found: {video}")
-    if not YT_TOKEN.exists():
-        raise StudioError("YouTube is not connected. Connect it in Page settings first.")
+    accounts = load(YT_ACCOUNTS, {}) or {}
+    if not accounts:
+        raise StudioError("YouTube is not connected. Connect a channel in Connections first.")
+    aid = account_id if account_id in accounts else next(iter(accounts))
+    entry = accounts[aid]
     try:
         from google.oauth2.credentials import Credentials
         from google.auth.transport.requests import Request
@@ -67,10 +88,11 @@ def upload_youtube(folder_name: str, privacy: str = "private"):
     except ImportError:
         raise StudioError("Install google-api-python-client and google-auth-oauthlib first")
 
-    creds = Credentials.from_authorized_user_file(str(YT_TOKEN), YT_SCOPES)
+    creds = Credentials.from_authorized_user_info(entry["token"], YT_SCOPES)
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
-        YT_TOKEN.write_text(creds.to_json(), encoding="utf-8")
+        accounts[aid]["token"] = json.loads(creds.to_json())
+        save(YT_ACCOUNTS, accounts)
 
     title, desc = _read_post(vdir)
     yt = build("youtube", "v3", credentials=creds)
@@ -78,7 +100,7 @@ def upload_youtube(folder_name: str, privacy: str = "private"):
         "snippet": {"title": title, "description": desc, "categoryId": "22"},
         "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False},
     }
-    log(f"Uploading {folder_name} to YouTube ({privacy})...")
+    log(f"Uploading {folder_name} to YouTube ({entry.get('title', aid)}, {privacy})...")
     media = MediaFileUpload(str(video), chunksize=-1, resumable=True, mimetype="video/mp4")
     req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
     resp = None
@@ -90,14 +112,18 @@ def upload_youtube(folder_name: str, privacy: str = "private"):
     return {"id": vid_id, "url": url}
 
 
-def save_instagram_auth(user_id: str, access_token: str, public_base_url: str = ""):
+def save_instagram_auth(user_id: str, access_token: str, public_base_url: str = "", label: str = ""):
     if not user_id.strip() or not access_token.strip():
         raise StudioError("Both Instagram User ID and Access Token are required")
-    save(IG_AUTH, {
-        "user_id": user_id.strip(),
+    uid = user_id.strip()
+    accounts = load(IG_ACCOUNTS, {}) or {}
+    accounts[uid] = {
+        "label": label.strip() or uid,
+        "user_id": uid,
         "access_token": access_token.strip(),
         "public_base_url": public_base_url.strip().rstrip("/"),
-    })
+    }
+    save(IG_ACCOUNTS, accounts)
 
 
 def _ig_post(path: str, params: dict):
@@ -113,21 +139,23 @@ def _ig_get(path: str, params: dict):
         return json.loads(r.read().decode("utf-8"))
 
 
-def upload_instagram(folder_name: str):
+def upload_instagram(folder_name: str, account_id: str = ""):
     vdir = OUT / folder_name
     video = vdir / "video.mp4"
     if not video.is_file():
         raise StudioError(f"Video not found: {video}")
-    ig = load(IG_AUTH, {}) or {}
+    accounts = load(IG_ACCOUNTS, {}) or {}
+    if not accounts:
+        raise StudioError("Instagram is not connected. Save an account in Connections first.")
+    aid = account_id if account_id in accounts else next(iter(accounts))
+    ig = accounts[aid]
     uid, token, base = ig.get("user_id"), ig.get("access_token"), ig.get("public_base_url", "")
-    if not uid or not token:
-        raise StudioError("Instagram is not connected. Save your User ID and Access Token first.")
     if not base:
         raise StudioError("Instagram Graph API requires a Public Base URL (e.g. ngrok/tunnel) to fetch video.mp4")
 
     _, desc = _read_post(vdir)
     video_url = f"{base}/outputs/{urllib.parse.quote(folder_name)}/video.mp4"
-    log(f"Creating Instagram Reel container for {folder_name}...")
+    log(f"Creating Instagram Reel container for {folder_name} ({ig.get('label', uid)})...")
     c = _ig_post(f"{uid}/media", {
         "media_type": "REELS",
         "video_url": video_url,
