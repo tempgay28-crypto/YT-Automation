@@ -1,0 +1,85 @@
+{
+  "name": "Cinematic Meme War Edit",
+  "description": "A square, music-driven cinematic parody edit. Film-trailer spectacle is mixed with meme characters and timed to a slowed phonk-style track. One or two big condensed italic words sit dead centre and follow the audio. The look moves between saturated teal, green and amber, desaturated monochrome hits, blown-out white flashes and short black gaps. The first 1.6s carries a thin white top bar with a quoted teaser, which then slides up and away. The header is switched off here because a static header would stay on for the whole video; its settings match that opening bar.",
+  "canvas": [
+    1080,
+    1080
+  ],
+  "fps": 60,
+  "duration": [
+    30,
+    62
+  ],
+  "header": {
+    "show": false,
+    "height": 0.088,
+    "fade": 0.008,
+    "bg": "#FFFFFF",
+    "kicker": {
+      "show": false,
+      "font": "Poppins Italic",
+      "size": 0.03,
+      "color": "#111111",
+      "quote_mark": false,
+      "quote_color": "#111111"
+    },
+    "headline": {
+      "show": true,
+      "font": "Poppins Italic",
+      "size": 0.052,
+      "color": "#111111",
+      "uppercase": false,
+      "highlight_bg": "#FFFFFF",
+      "highlight_color": "#111111",
+      "max_lines": 1
+    },
+    "sub": {
+      "show": false,
+      "font": "Poppins",
+      "size": 0.025,
+      "color": "#333333"
+    }
+  },
+  "words": {
+    "show": true,
+    "font": "Anton",
+    "size": 0.115,
+    "color": "#E6E4E2",
+    "blend": "normal",
+    "y": 0.505,
+    "stack": 2,
+    "squeeze": 0.85,
+    "uppercase": true,
+    "outline": 0
+  },
+  "badge": {
+    "show": false,
+    "bg": "#FFFFFF",
+    "color": "#111111"
+  },
+  "handle": {
+    "show": false,
+    "color": "#FFFFFF",
+    "position": "bottom-right"
+  },
+  "grade": {
+    "brightness": 0.97,
+    "contrast": 1.15,
+    "saturation": 1.08,
+    "vignette": 0.35,
+    "grain": 0.05
+  },
+  "motion": {
+    "shot_length": 2.3,
+    "flash": 0.6,
+    "zoom": 0.06
+  },
+  "audio": {
+    "mode": "music",
+    "lufs": -7.9
+  },
+  "footage_needed": "Cinematic, high-production clips with a clear central subject: epic establishing shots such as a figure on a throne or atop stairs, hero close-ups, slow turns and walk-ins, group line-ups, battlefield wides, and fast motion-blurred action for transitions. Include a few comedic or unexpected characters placed in the same dramatic world for the meme payoff. Use atmospheric light (smoke, storm, lightning, sun haze). Keep the centre readable for text, crop to square, and use clean sources without watermarks or burned-in captions.",
+  "writing_rules": "Opening teaser: one short line of 3 to 5 words in title case, inside quotation marks, that asks the viewer to stay for a payoff without saying what it is. No kicker, sub or highlight box. On-screen words: follow the audio exactly, 1 to 2 words at a time, in uppercase, stacked on two lines when there are two. Use romanized spelling for non-English audio. Never show full sentences. Leave stretches with no text so the visuals and beat drops can land. An occasional accent beat may use a second colour on one word of a stacked pair (red over white).",
+  "why_it_works": "A teaser bar in the first 1.6s promises an ending, then leaves so the frame is clean. A sharp switch from saturated colour to monochrome at about 1.6s, as the words begin changing, resets attention early. Centred word-by-word text keeps the eyes locked and paces the viewer to the audio. Cuts about every 2 seconds, white flashes, motion-blur transitions and short black gaps make each beat feel like a new reveal. Serious cinematic grading against absurd meme casting creates surprise, and new characters keep arriving, so there is a reason to watch to the end. The loud slowed track carries the energy throughout.",
+  "reference": "https://www.youtube.com/shorts/A7QAWlGinR0"
+}

@@ -1,0 +1,85 @@
+{
+  "name": "One Word Cinematic",
+  "description": "Dark, soft-focus cinematic edit in 4:3. Huge condensed high-contrast Devanagari serif lyrics in deep red are multiplied into the footage. They land word by word on the vocal, stack vertically in the centre, then clear. Pale blown-out flashes hit on beats, with no header, box or badge.",
+  "canvas": [
+    1080,
+    810
+  ],
+  "fps": 25,
+  "duration": [
+    18,
+    30
+  ],
+  "header": {
+    "show": false,
+    "height": 0,
+    "fade": 0,
+    "bg": "#000000",
+    "kicker": {
+      "show": false,
+      "font": "Poppins",
+      "size": 0.03,
+      "color": "#FFFFFF",
+      "quote_mark": false,
+      "quote_color": "#B00000"
+    },
+    "headline": {
+      "show": false,
+      "font": "Rozha One",
+      "size": 0.06,
+      "color": "#FFFFFF",
+      "uppercase": false,
+      "highlight_bg": "#000000",
+      "highlight_color": "#B00000",
+      "max_lines": 2
+    },
+    "sub": {
+      "show": false,
+      "font": "Poppins",
+      "size": 0.03,
+      "color": "#FFFFFF"
+    }
+  },
+  "words": {
+    "show": true,
+    "font": "Rozha One",
+    "size": 0.24,
+    "color": "#B00000",
+    "blend": "multiply",
+    "y": 0.5,
+    "stack": 4,
+    "squeeze": 0.7,
+    "uppercase": false,
+    "outline": 0
+  },
+  "badge": {
+    "show": false,
+    "bg": "#B00000",
+    "color": "#FFFFFF"
+  },
+  "handle": {
+    "show": true,
+    "color": "#FFFFFF",
+    "position": "top-right"
+  },
+  "grade": {
+    "brightness": 0.82,
+    "contrast": 1.2,
+    "saturation": 1.15,
+    "vignette": 0.4,
+    "grain": 0.08
+  },
+  "motion": {
+    "shot_length": 2.5,
+    "flash": 0.6,
+    "zoom": 0.04
+  },
+  "audio": {
+    "mode": "music",
+    "lufs": -14.1
+  },
+  "footage_needed": "Moody cinematic footage of one emotional confrontation or loss: tight close-ups of strained faces, slow-motion movement, and wide atmospheric cutaways with sky, smoke, debris or city lights. Choose shallow focus and dark backgrounds with warm orange or red accents against cool blue. The centre of frame needs some midtone or bright area so multiplied red text stays readable; avoid near-black shots. No burned-in captions or logos. Alternate intimate faces with wide shots, using enough clips for a change about every 2-3 seconds.",
+  "writing_rules": "Use no headline, kicker, subtitle or explanation. On-screen text is only the sung lyric, in its original language and native script (Devanagari for Hindi), with no translation, punctuation or emoji. Show each word exactly as it is sung, one word per line. Build a short phrase of 2-4 words downward, then clear and start the next phrase with a single large word. Let held or emotional words stand alone. Keep repeated lyrics repeated. Give no word a special colour or box; emphasis comes from size, isolation and timing. Choose a melancholic, poetic lyric about longing, fate or betrayal that comments indirectly on the footage. Never name the subject or explain the connection, so the viewer makes the link.",
+  "why_it_works": "The first word appears within the first second over an intense face, and a flash lands with the second word, so there is an immediate audiovisual hook. Word-by-word stacking leaves each phrase unfinished, which keeps viewers waiting for the next word. Text synced to the vocal makes the edit feel musical and encourages singing along and replays. Multiplied red type feels embedded in the scene, and its changing legibility rewards close attention. The contrast between familiar footage and an unexpected sad song adds emotion without explanation. Alternating close-ups and wide shots resets attention, while the lack of a concluding card lets the clip loop cleanly.",
+  "reference": "https://www.instagram.com/reel/DhVmesrBFUi/"
+}

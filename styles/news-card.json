@@ -1,0 +1,85 @@
+{
+  "name": "News Card",
+  "description": "A 4:5 news-page reel. A static white header holds a red quote mark, an italic pull quote, a heavy black all-caps headline with one phrase in a red box, and a small context line. It fades softly into a near-uncut talking-head clip with its original sound. A red date square sits bottom-left and a small white handle bottom-right. There are no captions, flashes or added zooms.",
+  "canvas": [
+    1080,
+    1350
+  ],
+  "fps": 30,
+  "duration": [
+    30,
+    80
+  ],
+  "header": {
+    "show": true,
+    "height": 0.21,
+    "fade": 0.12,
+    "bg": "#FDFAFB",
+    "kicker": {
+      "show": true,
+      "font": "Poppins Italic",
+      "size": 0.032,
+      "color": "#0A0A0A",
+      "quote_mark": true,
+      "quote_color": "#F50A0F"
+    },
+    "headline": {
+      "show": true,
+      "font": "Montserrat",
+      "size": 0.048,
+      "color": "#000000",
+      "uppercase": true,
+      "highlight_bg": "#FB1C2B",
+      "highlight_color": "#FFFFFF",
+      "max_lines": 3
+    },
+    "sub": {
+      "show": true,
+      "font": "Poppins",
+      "size": 0.02,
+      "color": "#0A0A0A"
+    }
+  },
+  "words": {
+    "show": false,
+    "font": "Montserrat",
+    "size": 0.05,
+    "color": "#FFFFFF",
+    "blend": "normal",
+    "y": 0.7,
+    "stack": 1,
+    "squeeze": 1,
+    "uppercase": false,
+    "outline": 0
+  },
+  "badge": {
+    "show": true,
+    "bg": "#E50914",
+    "color": "#FFFFFF"
+  },
+  "handle": {
+    "show": true,
+    "color": "#FFFFFF",
+    "position": "bottom-right"
+  },
+  "grade": {
+    "brightness": 1,
+    "contrast": 1.03,
+    "saturation": 1.05,
+    "vignette": 0,
+    "grain": 0
+  },
+  "motion": {
+    "shot_length": 0,
+    "flash": 0,
+    "zoom": 0
+  },
+  "audio": {
+    "mode": "original",
+    "lufs": -14.2
+  },
+  "footage_needed": "One continuous clip of the person at the centre of the story speaking for themselves: a selfie statement, interview, press remark or podcast excerpt. Use a chest-up or tighter framing, eyes near the lens, and clear original speech. The face should sit in the middle of the frame, with the top third free of important detail because the header covers it, and the bottom corners clear for the date and handle. Prefer a clip that plays uncut; one invisible jump cut to remove dead air is fine. Avoid burned-in captions, logos and montage b-roll.",
+  "writing_rules": "Kicker: a 3-6 word pull quote in sentence case, no full stop, giving the speaker's most provocative or defensive claim. Use only words actually said, or a faithful translation. Headline: 8-12 words over 3 balanced lines, all caps, present tense, structured as full name + strong news verb + subject of the dispute + setting. Highlight exactly one consecutive 2-4 word phrase that carries the controversy or stakes, never the name, and keep it on one line. Sub: one line of 8-13 words in sentence case, starting with an attribution such as 'They said' and followed by a short verified quote that supplies the background. Tone is neutral news-desk wording with tension coming from the facts: no emojis, hashtags, exclamation marks or opinion. Name the person and the dispute, but withhold the full explanation or outcome so the viewer has to listen to the clip.",
+  "why_it_works": "The full story premise is readable in the first second, before any audio is needed. The short quote raises a question that only the speaker's own words answer, so the headline creates the gap and the clip closes it. The red box pulls the eye to the conflict phrase first, and the red quote mark and date square echo it. A recognisable face looking straight at the lens holds attention without cuts, and uninterrupted original audio makes it feel like first-hand evidence. The header stays on screen throughout, so late joiners and muted viewers always have context. The date badge signals freshness, and the white fade joins text and footage into one consistent, recognisable page template.",
+  "reference": "https://www.instagram.com/reel/DeHqRLONfUH/"
+}

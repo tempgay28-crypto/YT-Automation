@@ -1,0 +1,6 @@
+.venv/
+models/
+outputs/
+data/
+music/
+__pycache__/

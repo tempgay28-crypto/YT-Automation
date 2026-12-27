@@ -1,0 +1,7 @@
+faster-whisper
+flask
+pillow
+numpy
+opencv-python-headless<5
+yt-dlp
+setuptools<80

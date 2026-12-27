@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shorts Studio</title>
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--ink:#1b1b1a;--dim:#6b6963;--line:#dedbd2;--acc:#c8231c;--ok:#23734a}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--card:#20201e;--ink:#eeece6;--dim:#a19e95;--line:#3a3935;--acc:#f0594f;--ok:#6cc495}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:28px 16px 80px}h1{font-size:22px;margin:0 0 20px}h2{font-size:16px;margin:0 0 12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--dim)}input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:3px}
+textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0;align-items:end}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:none;color:var(--ink);border-radius:6px;padding:8px 14px;cursor:pointer}button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(prefers-color-scheme:dark){button.go{color:#1b1b1a}}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.styles{display:flex;gap:12px;flex-wrap:wrap}.styles button{padding:0;width:150px;text-align:left;overflow:hidden;font-weight:400}.styles button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.styles img{width:100%;height:120px;object-fit:cover;display:block}.styles span{display:block;padding:7px 9px;font-size:13px;line-height:1.35}
+.dim{color:var(--dim);font-size:13px}.bad{color:var(--acc)}.good{color:var(--ok)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.5 Consolas,monospace;margin:8px 0 0;max-height:220px;overflow:auto}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}video{width:100%;border-radius:6px;background:#000;max-height:400px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal;min-width:200px}th{color:var(--dim);font-weight:500}a{color:inherit}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;max-width:90vw}#msg:empty{display:none}
+</style>
+<main><h1>Shorts Studio</h1>
+<section><h2>Make a video</h2>
+<label>Topic, news, article link, or a long video link / file path to clip. Leave empty to use what is trending.<textarea id="text"></textarea></label>
+<p class="dim">Style</p><div class="styles" id="styles"></div>
+<div class="row"><label>Model<select id="model"></select></label><label>Effort<select id="effort"></select></label>
+<label>Footage<select id="footage"><option value="cc">Creative Commons only</option><option value="any">Any (rights are on you)</option></select></label>
+<label>Music (from /music)<select id="music"></select></label><label>Size<select id="vertical"><option value="">Same as reference</option><option value="1">9:16 full screen</option></select></label></div>
+<div class="row"><button class="go" id="make">Make video</button><label>Or every day at<input id="time" type="time" value="09:00"></label><button id="sched">Add daily schedule</button></div>
+<div id="scheds"></div></section>
+<section id="jobbox" hidden><h2>Progress</h2><div id="jobs"></div></section>
+<section><h2>Finished videos</h2><div class="vids" id="vids"></div></section>
+<section><h2>Add a style from a reference video</h2><div class="row"><label>Instagram / YouTube link or file path<input id="ref"></label><label>Name (optional)<input id="refname"></label><button id="learn">Learn style</button></div></section>
+<section><h2>Performance</h2><div class="row"><label>Link of a posted Reel or Short<input id="url"></label><label>Style used<select id="ustyle"></select></label><button id="track">Track</button><button id="explain">Explain why</button><button id="refresh">Update all</button></div>
+<p class="dim">Instagram hides view counts without a login, so Reels are compared by likes per day. YouTube uses views per day.</p><div class="scroll" id="stats"></div><div id="analysis"></div></section>
+<section><h2>Page settings</h2><div class="row"><label>Handle shown on videos<input id="handle"></label><label>Region<input id="region"></label><label>On-screen language<input id="language"></label></div><label>What the page covers<input id="niche"></label><p><button id="save">Save settings</button></p></section>
+</main><div id="msg" role="status"></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),num=n=>n==null?"–":n.toLocaleString();
+let style=null,first=true,last="";
+const say=t=>{$("msg").textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$("msg").textContent="",5000)};
+const post=async(p,b={},ok)=>{const r=await fetch("/api/"+p,{method:"POST",headers:{"Content-Type":"application/json","X-Studio":"1"},body:JSON.stringify(b)}),d=await r.json().catch(()=>({error:"Something went wrong; see the terminal"}));say(d.error||ok);load();return !d.error};
+const form=()=>({text:$("text").value.trim(),style,model:$("model").value,effort:$("effort").value,footage:$("footage").value,music:$("music").value,vertical:!!$("vertical").value});
+const set=(id,h)=>{if($(id)._h!==h){$(id).innerHTML=h;$(id)._h=h}};
+async function load(){let d;try{d=await(await fetch("/api/state")).json()}catch{return}
+ if(first){$("model").innerHTML=Object.entries(d.models).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");$("effort").innerHTML=d.efforts.map(e=>`<option>${e}</option>`).join("");
+  $("model").value=d.config.model;$("effort").value=d.config.effort;$("footage").value=d.config.footage;for(const k of["handle","region","language","niche"])$(k).value=d.config[k]||"";style=d.styles[0]?.key;first=false}
+ set("styles",d.styles.map(s=>`<button data-k="${esc(s.key)}" aria-pressed="${s.key===style}" title="${esc(s.description)}"><img src="/styles/${esc(s.key)}.jpg" alt=""><span>${esc(s.name)}<br><small class="dim">${s.canvas.join("×")}, ${s.duration.join("–")}s</small></span></button>`).join("")||'<p class="dim">No styles yet. Add one below.</p>');
+ const m=$("music").value,u=$("ustyle").value;set("music",'<option value="">Clip’s own sound</option>'+d.music.map(x=>`<option>${esc(x)}</option>`).join(""));$("music").value=m;set("ustyle",'<option value="">Not set</option>'+d.styles.map(s=>`<option value="${esc(s.key)}">${esc(s.name)}</option>`).join(""));$("ustyle").value=u;
+ set("scheds",Object.entries(d.schedules).map(([i,s])=>`<p class="dim">Daily ${esc(s.time)}: ${esc(s.text||"trending topic")}, ${esc(s.style)}, ${esc(s.model)} <button data-un="${i}">Remove</button></p>`).join(""));
+ $("jobbox").hidden=!d.jobs.length;set("jobs",d.jobs.map(j=>`<div><b>${esc(j.title)}</b> <span class="${j.state=="failed"?"bad":j.state=="done"?"good":"dim"}">${j.state}</span><pre>${esc(j.log.slice(-8).join("\n"))}</pre></div>`).join(""));
+ set("vids",d.videos.map(v=>{const b="/out/"+encodeURIComponent(v.dir);return`<div><video controls preload="none" poster="${b}/cover.jpg" src="${b}/video.mp4"></video><b>${esc(v.topic)}</b><br><small class="${v.approved?"good":"bad"}">${v.approved?"Review passed":"Check first: "+esc(v.problems.join("; "))} (${v.score}/10, ${v.seconds}s)</small><details><summary class="dim">Caption, credits, sources</summary><pre>${esc(v.post)}</pre></details></div>`}).join("")||'<p class="dim">Nothing yet.</p>');
+ set("stats",d.stats.length?`<table><tr><th>Video<th>Views<th>Likes<th>Comments<th>Age (days)<th>Per day<th>vs median<th>Engagement</tr>${d.stats.map(r=>`<tr><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a><br><small class="dim">${esc(r.channel)} · ${esc(r.platform)}</small><td>${num(r.views)}<td>${num(r.likes)}<td>${num(r.comments)}<td>${num(r.age_days)}<td>${num(r.per_day)}<td>${r.vs_median==null?"–":r.vs_median+"×"}<td>${r.engagement==null?"–":r.engagement+"%"}</tr>`).join("")}</table>`:"");
+ const a=d.analysis;set("analysis",a?`<h2 style="margin-top:18px">Why: ${esc(a.title)}</h2><p>${esc(a.analysis.verdict)}</p><p><b>Hook.</b> ${esc(a.analysis.hook)}</p>${[["Working","working"],["Hurting","hurting"],["Try next","try_next"]].map(([t,k])=>`<b>${t}</b><ul>${a.analysis[k].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`).join("")}`:"")}
+document.addEventListener("click",e=>{const s=e.target.closest("[data-k]"),u=e.target.closest("[data-un]");if(s){style=s.dataset.k;load()}if(u)post("unschedule",{id:u.dataset.un},"Schedule removed")});
+$("make").onclick=()=>post("make",form(),"Added to the queue");$("sched").onclick=()=>post("schedule",{...form(),time:$("time").value},"Daily schedule added");
+$("learn").onclick=()=>post("learn",{...form(),video:$("ref").value,name:$("refname").value.trim()},"Added to the queue");
+$("track").onclick=()=>{say("Checking…");post("track",{url:$("url").value.trim(),style:$("ustyle").value},"Tracked")};$("explain").onclick=()=>post("explain",{...form(),url:$("url").value.trim()},"Added to the queue");$("refresh").onclick=()=>{say("Updating…");post("refresh",{},"Updated")};
+$("save").onclick=()=>post("config",Object.fromEntries(["handle","region","language","niche"].map(k=>[k,$(k).value.trim()])),"Saved");
+load();setInterval(load,3000);
+</script></html>

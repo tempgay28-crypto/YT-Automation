@@ -1,0 +1,10 @@
+{
+  "model": "opus",
+  "effort": "medium",
+  "handle": "",
+  "region": "IN",
+  "language": "English",
+  "niche": "India news, entertainment, tech",
+  "footage": "cc",
+  "whisper_model": "large-v3-turbo"
+}

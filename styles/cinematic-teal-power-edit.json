@@ -1,0 +1,85 @@
+{
+  "name": "Cinematic Teal Power Edit",
+  "description": "A near-square, music-driven character edit with a dark teal and amber grade. A thin white bar with a quoted black bold-italic title sits over the opening seconds. Small glowing captions appear centre-frame in sync with a spoken line. Cuts are beat-synced, with motion blur, bloom flashes, glitch slices, slow push-ins and a brief blackout before the second act.",
+  "canvas": [
+    1080,
+    1200
+  ],
+  "fps": 60,
+  "duration": [
+    25,
+    40
+  ],
+  "header": {
+    "show": true,
+    "height": 0.062,
+    "fade": 0.006,
+    "bg": "#FFFFFF",
+    "kicker": {
+      "show": false,
+      "font": "Poppins",
+      "size": 0.02,
+      "color": "#000000",
+      "quote_mark": false,
+      "quote_color": "#000000"
+    },
+    "headline": {
+      "show": true,
+      "font": "Poppins Italic",
+      "size": 0.037,
+      "color": "#000000",
+      "uppercase": false,
+      "highlight_bg": "#FFFFFF",
+      "highlight_color": "#000000",
+      "max_lines": 1
+    },
+    "sub": {
+      "show": false,
+      "font": "Poppins",
+      "size": 0.02,
+      "color": "#000000"
+    }
+  },
+  "words": {
+    "show": true,
+    "font": "Poppins Italic",
+    "size": 0.03,
+    "color": "#FFFFFF",
+    "blend": "normal",
+    "y": 0.52,
+    "stack": 2,
+    "squeeze": 1,
+    "uppercase": false,
+    "outline": 0
+  },
+  "badge": {
+    "show": false,
+    "bg": "#000000",
+    "color": "#FFFFFF"
+  },
+  "handle": {
+    "show": false,
+    "color": "#FFFFFF",
+    "position": "bottom-right"
+  },
+  "grade": {
+    "brightness": 0.93,
+    "contrast": 1.18,
+    "saturation": 0.95,
+    "vignette": 0.45,
+    "grain": 0.05
+  },
+  "motion": {
+    "shot_length": 1.45,
+    "flash": 0.5,
+    "zoom": 0.08
+  },
+  "audio": {
+    "mode": "music",
+    "lufs": -6.3
+  },
+  "footage_needed": "High-resolution cinematic clips of one dominant figure and a rival: slow reveals from shadow or silhouette, extreme close-ups of face, eyes and costume details, wide hero shots against stormy or backlit skies, energy or lightning effects, and a seated or arms-spread power pose. Include one short, menacing or confident spoken line. For the ending, add real-world or behind-the-scenes footage of the person connected to the figure. Use clean sources without burned-in text or watermarks.",
+  "writing_rules": "Headline: one short verdict of 2 to 4 words, in title case and wrapped in curly quotes. It is confident, superlative praise that does not name the subject or explain what follows. There is no kicker or sub, and no highlight box. In-video captions are the spoken line only, mostly lowercase, revealed word by word in short phrases, with ellipses for dramatic pauses. The climactic phrase may be set larger in capitals. A line can break off just before the reveal so the visuals complete it.",
+  "why_it_works": "The bold claim in the white bar dares viewers to stay and judge it. The opening hides the figure in shadow. A sparse spoken line, synced word by word, builds tension. A near-black pause with a single caption resets attention before the drop. An unfinished sentence creates an open loop that the next shots pay off. Fast beat-matched cuts with blur, flashes and glitches keep the energy high, and the shift to real-world footage at the end gives a surprise second payoff.",
+  "reference": "https://www.youtube.com/shorts/t5bgVHYay5U"
+}
