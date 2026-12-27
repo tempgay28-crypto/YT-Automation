@@ -32,6 +32,15 @@ button{font:inherit;font-weight:600;border:1px solid var(--line);background:none
 <section><h2>Performance</h2><div class="row"><label>Link of a posted Reel or Short<input id="url"></label><label>Style used<select id="ustyle"></select></label><button id="track">Track</button><button id="explain">Explain why</button><button id="refresh">Update all</button></div>
 <p class="dim">Instagram hides view counts without a login, so Reels are compared by likes per day. YouTube uses views per day.</p><div class="scroll" id="stats"></div><div id="analysis"></div></section>
 <section><h2>Page settings</h2><div class="row"><label>Handle shown on videos<input id="handle"></label><label>Region<input id="region"></label><label>On-screen language<input id="language"></label></div><label>What the page covers<input id="niche"></label><p><button id="save">Save settings</button></p></section>
+<section><h2>Connections (YouTube &amp; Instagram)</h2>
+<p><b>YouTube:</b> <span id="yt_status" class="dim">Checking...</span></p>
+<label>YouTube client_secrets.json (paste JSON)<textarea id="yt_json" rows="3" placeholder='{"installed":{...}}'></textarea></label>
+<p><button id="yt_save">Save YouTube Secrets</button> <button id="yt_conn">Connect YouTube</button></p>
+<hr>
+<p><b>Instagram:</b> <span id="ig_status" class="dim">Checking...</span></p>
+<div class="row"><label>IG User ID<input id="ig_uid"></label><label>Access Token<input id="ig_tok" type="password"></label><label>Public Base URL (for Reels)<input id="ig_url" placeholder="https://your-tunnel.trycloudflare.com"></label></div>
+<p><button id="ig_save">Save Instagram</button></p>
+</section>
 </main><div id="msg" role="status"></div>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),num=n=>n==null?"–":n.toLocaleString();
@@ -47,7 +56,8 @@ async function load(){let d;try{d=await(await fetch("/api/state")).json()}catch{
  const m=$("music").value,u=$("ustyle").value;set("music",'<option value="">Clip’s own sound</option>'+d.music.map(x=>`<option>${esc(x)}</option>`).join(""));$("music").value=m;set("ustyle",'<option value="">Not set</option>'+d.styles.map(s=>`<option value="${esc(s.key)}">${esc(s.name)}</option>`).join(""));$("ustyle").value=u;
  set("scheds",Object.entries(d.schedules).map(([i,s])=>`<p class="dim">Daily ${esc(s.time)}: ${esc(s.text||"trending topic")}, ${esc(s.style)}, ${esc(s.model)} <button data-un="${i}">Remove</button></p>`).join(""));
  $("jobbox").hidden=!d.jobs.length;set("jobs",d.jobs.map(j=>`<div><b>${esc(j.title)}</b> <span class="${j.state=="failed"?"bad":j.state=="done"?"good":"dim"}">${j.state}</span><pre>${esc(j.log.slice(-8).join("\n"))}</pre></div>`).join(""));
- set("vids",d.videos.map(v=>{const b="/out/"+encodeURIComponent(v.dir);return`<div><video controls preload="none" poster="${b}/cover.jpg" src="${b}/video.mp4"></video><b>${esc(v.topic)}</b><br><small class="${v.approved?"good":"bad"}">${v.approved?"Review passed":"Check first: "+esc(v.problems.join("; "))} (${v.score}/10, ${v.seconds}s)</small><details><summary class="dim">Caption, credits, sources</summary><pre>${esc(v.post)}</pre></details></div>`}).join("")||'<p class="dim">Nothing yet.</p>');
+ set("vids",d.videos.map(v=>{const b="/out/"+encodeURIComponent(v.dir);return`<div><video controls preload="none" poster="${b}/cover.jpg" src="${b}/video.mp4"></video><b>${esc(v.topic)}</b><br><small class="${v.approved?"good":"bad"}">${v.approved?"Review passed":"Check first: "+esc(v.problems.join("; "))} (${v.score}/10, ${v.seconds}s)</small><p><button onclick="go('upload_yt',{dir:'${esc(v.dir)}',privacy:'private'})">Upload YouTube</button> <button onclick="go('upload_ig',{dir:'${esc(v.dir)}'})">Upload Instagram</button></p><details><summary class="dim">Caption, credits, sources</summary><pre>${esc(v.post)}</pre></details></div>`}).join("")||'<p class="dim">Nothing yet.</p>');
+ if(d.connections){const yt=d.connections.youtube,ig=d.connections.instagram;set("yt_status",yt.connected?'<span class="good">Connected</span>':(yt.has_secrets?'Secrets saved — click Connect YouTube':'Not connected'));set("ig_status",ig.connected?`<span class="good">Connected (${esc(ig.user_id)})</span>`:'Not connected')}
  set("stats",d.stats.length?`<table><tr><th>Video<th>Views<th>Likes<th>Comments<th>Age (days)<th>Per day<th>vs median<th>Engagement</tr>${d.stats.map(r=>`<tr><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a><br><small class="dim">${esc(r.channel)} · ${esc(r.platform)}</small><td>${num(r.views)}<td>${num(r.likes)}<td>${num(r.comments)}<td>${num(r.age_days)}<td>${num(r.per_day)}<td>${r.vs_median==null?"–":r.vs_median+"×"}<td>${r.engagement==null?"–":r.engagement+"%"}</tr>`).join("")}</table>`:"");
  const a=d.analysis;set("analysis",a?`<h2 style="margin-top:18px">Why: ${esc(a.title)}</h2><p>${esc(a.analysis.verdict)}</p><p><b>Hook.</b> ${esc(a.analysis.hook)}</p>${[["Working","working"],["Hurting","hurting"],["Try next","try_next"]].map(([t,k])=>`<b>${t}</b><ul>${a.analysis[k].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`).join("")}`:"")}
 document.addEventListener("click",e=>{const s=e.target.closest("[data-k]"),u=e.target.closest("[data-un]");if(s){style=s.dataset.k;load()}if(u)post("unschedule",{id:u.dataset.un},"Schedule removed")});
@@ -55,5 +65,8 @@ $("make").onclick=()=>post("make",form(),"Added to the queue");$("sched").onclic
 $("learn").onclick=()=>post("learn",{...form(),video:$("ref").value,name:$("refname").value.trim()},"Added to the queue");
 $("track").onclick=()=>{say("Checking…");post("track",{url:$("url").value.trim(),style:$("ustyle").value},"Tracked")};$("explain").onclick=()=>post("explain",{...form(),url:$("url").value.trim()},"Added to the queue");$("refresh").onclick=()=>{say("Updating…");post("refresh",{},"Updated")};
 $("save").onclick=()=>post("config",Object.fromEntries(["handle","region","language","niche"].map(k=>[k,$(k).value.trim()])),"Saved");
+$("yt_save").onclick=()=>post("yt_secrets",{json:$("yt_json").value.trim()},"YouTube secrets saved");
+$("yt_conn").onclick=()=>post("yt_connect",{},"YouTube connected");
+$("ig_save").onclick=()=>post("ig_auth",{user_id:$("ig_uid").value.trim(),access_token:$("ig_tok").value.trim(),public_base_url:$("ig_url").value.trim()},"Instagram saved");
 load();setInterval(load,3000);
 </script></html>

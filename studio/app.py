@@ -2,7 +2,7 @@
 import queue, threading, webbrowser
 from flask import Flask, abort, jsonify, request, send_from_directory
 from .core import *
-from . import schedule, stats
+from . import schedule, stats, upload
 from .style import all_styles
 
 PORT = 5180
@@ -62,7 +62,8 @@ def state():
     return jsonify(models=MODELS, efforts=EFFORTS, config=config(), videos=vids, jobs=[{k: j[k] for k in ("id", "title", "state", "log")} for j in jobs[-6:]][::-1],
                    styles=[{"key": k, **{x: s.get(x) for x in ("name", "description", "canvas", "duration")}} for k in all_styles() for s in [load(STYLES / f"{k}.json")]],
                    music=[p.name for p in MUSIC.iterdir() if p.suffix.lower() in (".mp3", ".m4a", ".wav", ".aac", ".ogg", ".flac")],
-                   schedules=load(schedule.FILE, {}), stats=stats.table(), analysis=load(DATA / "last_analysis.json"))
+                   schedules=load(schedule.FILE, {}), stats=stats.table(), analysis=load(DATA / "last_analysis.json"),
+                   connections=upload.status())
 
 
 @app.post("/api/<what>")
@@ -95,6 +96,17 @@ def act(what):
         c = config()
         c.update({k: str(d[k])[:200] for k in ("handle", "region", "language", "niche") if k in d})
         save(ROOT / "config.json", c); return jsonify(ok=True)
+    if what == "yt_secrets":
+        upload.save_youtube_secrets(d.get("json", "")); return jsonify(ok=True)
+    if what == "yt_connect":
+        return jsonify(upload.connect_youtube())
+    if what == "ig_auth":
+        upload.save_instagram_auth(d.get("user_id", ""), d.get("access_token", ""), d.get("public_base_url", ""))
+        return jsonify(ok=True)
+    if what == "upload_yt":
+        return start(f"Upload YouTube: {d.get('dir')}", ["upload", d.get("dir", ""), "--to", "youtube", "--privacy", d.get("privacy", "private")])
+    if what == "upload_ig":
+        return start(f"Upload Instagram: {d.get('dir')}", ["upload", d.get("dir", ""), "--to", "instagram"])
     abort(404)
 
 
