@@ -1,5 +1,5 @@
 """Shared helpers: paths, config, Claude calls, ffmpeg, downloads, transcription."""
-import json, os, re, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -10,9 +10,12 @@ for d in (STYLES, OUT, DATA, MUSIC):
 os.environ.setdefault("HF_HOME", str(ROOT / "models"))
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")      # the xet transfer mode stalls on some connections
+if (ROOT / ".bin").is_dir():
+    os.environ["PATH"] = str(ROOT / ".bin") + os.pathsep + os.environ.get("PATH", "")
 
 MODELS = {"opus": "Opus - best edits", "sonnet": "Sonnet - lighter on limits",
-          "haiku": "Haiku - fastest", "fable": "Fable - needs paid usage credits"}
+          "haiku": "Haiku - fastest", "fable": "Fable - needs paid usage credits",
+          "antigravity": "Antigravity (default)"}
 EFFORTS = ["low", "medium", "high"]
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -23,6 +26,12 @@ class StudioError(Exception):
 
 def log(msg):
     print(time.strftime("%H:%M:%S"), msg, flush=True)
+
+
+def progress_bar(pct, width=20):
+    pct = max(0.0, min(100.0, float(pct)))
+    filled = int(round(width * pct / 100.0))
+    return f"[{'█' * filled}{'░' * (width - filled)}] {pct:5.1f}%"
 
 
 def load(path, default=None):
@@ -57,8 +66,45 @@ def run(cmd, timeout=1800, **kw):
     return p
 
 
-# ---------- Claude (uses the logged-in subscription, not an API key) ----------
+# ---------- AI backends (Claude CLI or Antigravity CLI) ----------
+def _find_agy():
+    found = shutil.which("agy")
+    if found:
+        return found
+    win_agy = Path.home() / ".gemini" / "bin" / "agy.exe"
+    if win_agy.exists():
+        return str(win_agy)
+    raise StudioError("Antigravity CLI (agy) not found on PATH or in ~/.gemini/bin/agy.exe")
+
+
+def _ask_agy(prompt, schema, model, effort="medium", cwd=None, timeout=1500):
+    agy_bin = _find_agy()
+    agy_model = model.split(":", 1)[1] if ":" in model else None
+    cmd = [agy_bin, "--output-format", "json", "--json-schema", json.dumps(schema),
+           "--dangerously-skip-permissions", "--disable-slash-commands",
+           "--effort", effort, "--print-timeout", f"{int(timeout)}s"]
+    if agy_model:
+        cmd += ["--model", agy_model]
+    if cwd:
+        cmd += ["--add-dir", str(cwd)]
+    cmd += ["-p", prompt]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", cwd=cwd or DATA, timeout=timeout, creationflags=NOWIN)
+    except subprocess.TimeoutExpired:
+        raise StudioError("Antigravity took too long to answer")
+    try:
+        d = json.loads(p.stdout)
+    except ValueError:
+        raise StudioError(f"Antigravity CLI failed: {(p.stderr or p.stdout)[-400:].strip()}")
+    if d.get("status") != "SUCCESS" or d.get("structured_output") is None:
+        raise StudioError(f"Antigravity: {str(d.get('response') or d.get('status'))[:400]}")
+    return d["structured_output"]
+
+
 def ask(prompt, schema, model, effort="medium", web=False, cwd=None, timeout=1500):
+    if model == "antigravity" or str(model).startswith("agy:"):
+        return _ask_agy(prompt, schema, model, effort=effort, cwd=cwd, timeout=timeout)
     tools = (["WebSearch", "WebFetch"] if web else []) + (["Read"] if cwd else [])
     cmd = ["claude", "-p", "--model", model, "--effort", effort, "--output-format", "json",
            "--json-schema", json.dumps(schema), "--no-session-persistence", "--strict-mcp-config",
@@ -113,6 +159,43 @@ def is_url(s):
     return bool(re.match(r"https?://", s.strip()))
 
 
+def _ytdlp_with_progress(args, label, timeout=900):
+    cmd = [sys.executable, "-u", "-m", "yt_dlp", "--no-warnings", "--newline", "--progress",
+           "--progress-template", "download:%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+           "--socket-timeout", "20", "--retries", "4", "--js-runtimes", "node", *[str(a) for a in args]]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, creationflags=NOWIN)
+    lines, last_log, last_pct = [], 0.0, -10.0
+    deadline = time.monotonic() + timeout
+    try:
+        for line in proc.stdout:
+            if time.monotonic() > deadline:
+                proc.kill()
+                raise StudioError(f"yt-dlp took longer than {timeout}s and was stopped")
+            s = line.strip()
+            if s.startswith("download:"):
+                parts = [p.strip() for p in s[9:].split("|")]
+                m = re.search(r"([\d.]+)", parts[0]) if parts else None
+                if m:
+                    pct = float(m.group(1))
+                    now = time.monotonic()
+                    if pct - last_pct >= 10.0 or now - last_log >= 3.0 or pct >= 100.0:
+                        speed = parts[1] if len(parts) > 1 and parts[1] != "N/A" else ""
+                        eta = parts[2] if len(parts) > 2 and parts[2] != "N/A" else ""
+                        extra = ", ".join(x for x in (speed, f"ETA {eta}" if eta else "") if x)
+                        log(f"Downloading {label}: {progress_bar(pct)}" + (f" ({extra})" if extra else ""))
+                        last_log, last_pct = now, pct
+            elif s:
+                lines.append(s)
+        rc = proc.wait(timeout=max(1, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        raise StudioError(f"yt-dlp took longer than {timeout}s and was stopped")
+    if rc:
+        raise StudioError(f"yt-dlp failed: {chr(10).join(lines)[-700:].strip()}")
+    return lines
+
+
 def fetch(src, folder, name):
     """URL or local file -> local path + metadata."""
     src = src.strip().strip('"')
@@ -124,18 +207,22 @@ def fetch(src, folder, name):
     hls = "bv*[protocol*=m3u8]+ba[protocol*=m3u8]/b[protocol*=m3u8]/bv*+ba/b"
     for fmt in ("bv*+ba/b", hls, "bv*+ba/b"):  # YouTube sometimes refuses (403) the direct link; its streaming version still works
         try:
-            r = ytdlp("--no-playlist", "-f", fmt, "-S", "res:1080,vcodec:h264",
-                      "--merge-output-format", "mp4", "--max-filesize", "3G", "--print-json",
-                      "-o", str(Path(folder) / f"{name}.%(ext)s"), "--", src, timeout=900)
+            lines = _ytdlp_with_progress(
+                ["--no-playlist", "-f", fmt, "-S", "res:1080,vcodec:h264",
+                 "--merge-output-format", "mp4", "--max-filesize", "3G", "--print-json",
+                 "-o", str(Path(folder) / f"{name}.%(ext)s"), "--", src],
+                label=name, timeout=900)
             break
         except StudioError as e:
             err = e
             time.sleep(2)
     else:
         raise err
-    d = json.loads(r.stdout.strip().splitlines()[-1])
+    d = next(json.loads(l) for l in reversed(lines) if l.lstrip().startswith("{"))
     p = Path(folder) / f"{name}.mp4"
     if not p.exists():
+        p = next((f for f in Path(folder).glob(f"{name}.*") if f.suffix.lower() in (".mp4", ".mkv", ".webm", ".mov")), None)
+    if not p or not p.exists():
         raise StudioError(f"Download produced no video for {src}")
     return p, {"title": d.get("title"), "channel": d.get("channel") or d.get("uploader"),
                "url": d.get("webpage_url") or src, "description": (d.get("description") or "")[:1500],
@@ -211,16 +298,30 @@ def transcribe(path, language=None, song=False):
                 return go("hi")
         else:
             segs, info = _whisper.transcribe(str(path), word_timestamps=True, batch_size=4, language=language)
-        words = [[round(w.start, 2), round(w.end, 2), w.word.strip()] for s in segs for w in (s.words or []) if w.word.strip()]
+        words, last_log, last_pct = [], 0.0, -10.0
+        total = getattr(info, "duration", 0) or 0
+        for s in segs:
+            for w in (s.words or []):
+                if w.word.strip():
+                    words.append([round(w.start, 2), round(w.end, 2), w.word.strip()])
+            if total > 0:
+                pct = min(100.0, (s.end / total) * 100.0)
+                now = time.monotonic()
+                if pct - last_pct >= 10.0 or now - last_log >= 3.0 or pct >= 100.0:
+                    log(f"Transcribing: {progress_bar(pct)} ({s.end:.0f}s / {total:.0f}s)")
+                    last_log, last_pct = now, pct
         return {"language": info.language, "words": words}
     if _whisper is None and _gpu_ready():
         try:
+            log(f"Loading Whisper model ({config().get('whisper_model', 'large-v3-turbo')}) on GPU...")
             _whisper = _model(True)
             return go()
         except Exception as e:
             log(f"GPU speech failed, using the CPU instead ({str(e)[:120]})")
             _whisper = None
-    _whisper = _whisper or _model(False)
+    if _whisper is None:
+        log(f"Loading Whisper model ({config().get('whisper_model', 'large-v3-turbo')}) on CPU...")
+        _whisper = _model(False)
     return go()
 
 

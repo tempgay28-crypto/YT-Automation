@@ -6,5 +6,5 @@
   "language": "English",
   "niche": "India news, entertainment, tech",
   "footage": "cc",
-  "whisper_model": "large-v3-turbo"
+  "whisper_model": "small"
 }
