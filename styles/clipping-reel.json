@@ -1,0 +1,84 @@
+{
+  "name": "Clipping Reel",
+  "description": "A 9:16 viral clipping reel (1080x1920, 20-55s). Takes the strongest, funniest, or most dramatic moment from a longer video with its original speech, tight jump-cuts to remove dead air, and bold all-caps captions.",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "duration": [
+    20,
+    55
+  ],
+  "header": {
+    "show": false,
+    "height": 0.15,
+    "fade": 0,
+    "bg": "#000000",
+    "kicker": {
+      "show": false,
+      "font": "Poppins",
+      "size": 0.03,
+      "color": "#FFFFFF",
+      "quote_mark": false,
+      "quote_color": "#FFFFFF"
+    },
+    "headline": {
+      "show": false,
+      "font": "Montserrat",
+      "size": 0.045,
+      "color": "#FFFFFF",
+      "uppercase": true,
+      "highlight_bg": "#FB1C2B",
+      "highlight_color": "#FFFFFF",
+      "max_lines": 2
+    },
+    "sub": {
+      "show": false,
+      "font": "Poppins",
+      "size": 0.02,
+      "color": "#FFFFFF"
+    }
+  },
+  "words": {
+    "show": true,
+    "font": "Poppins Bold",
+    "size": 0.062,
+    "color": "#FFFFFF",
+    "blend": "normal",
+    "y": 0.72,
+    "stack": 2,
+    "squeeze": 1,
+    "uppercase": true,
+    "outline": 4
+  },
+  "badge": {
+    "show": false,
+    "bg": "#E50914",
+    "color": "#FFFFFF"
+  },
+  "handle": {
+    "show": true,
+    "color": "#FFFFFF",
+    "position": "bottom-right"
+  },
+  "grade": {
+    "brightness": 1.0,
+    "contrast": 1.06,
+    "saturation": 1.08,
+    "vignette": 0.15,
+    "grain": 0
+  },
+  "motion": {
+    "shot_length": 4,
+    "flash": 0,
+    "zoom": 1.04
+  },
+  "audio": {
+    "mode": "original",
+    "lufs": -14.0
+  },
+  "footage_needed": "Pick the single highest-energy, funniest, or most surprising moment from the source video with clear original speech. Tightly cut out pauses and dead air so the clip hooks in the first 1-2 seconds and keeps momentum.",
+  "writing_rules": "Keep captions synced to the exact spoken words in 1-2 word chunks, all caps, high contrast. No extra narration or filler.",
+  "why_it_works": "9:16 full-screen framing with bold, fast captions and zero dead air maximizes watch-time and replays on YouTube Shorts and Instagram Reels."
+}
