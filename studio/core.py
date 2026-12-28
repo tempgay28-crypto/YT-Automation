@@ -80,19 +80,23 @@ def _find_agy():
 def _ask_agy(prompt, schema, model, effort="medium", cwd=None, timeout=1500):
     agy_bin = _find_agy()
     agy_model = model.split(":", 1)[1] if ":" in model else None
+    work_dir = Path(cwd) if cwd else DATA
+    prompt_file = work_dir / f"._agy_prompt_{os.getpid()}.txt"
+    prompt_file.write_text(prompt, encoding="utf-8")
     cmd = [agy_bin, "--output-format", "json", "--json-schema", json.dumps(schema),
            "--dangerously-skip-permissions", "--disable-slash-commands",
-           "--effort", effort, "--print-timeout", f"{int(timeout)}s"]
+           "--effort", effort, "--print-timeout", f"{int(timeout)}s",
+           "--add-dir", str(work_dir)]
     if agy_model:
         cmd += ["--model", agy_model]
-    if cwd:
-        cmd += ["--add-dir", str(cwd)]
-    cmd += ["-p", prompt]
+    cmd += ["-p", f"Read {prompt_file.name} in {work_dir} and follow every instruction in it."]
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", cwd=cwd or DATA, timeout=timeout, creationflags=NOWIN)
+                           errors="replace", cwd=work_dir, timeout=timeout, creationflags=NOWIN)
     except subprocess.TimeoutExpired:
         raise StudioError("Antigravity took too long to answer")
+    finally:
+        prompt_file.unlink(missing_ok=True)
     try:
         d = json.loads(p.stdout)
     except ValueError:
